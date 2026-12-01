@@ -2,7 +2,7 @@
   "type": "module",
   "name": "github-user-stats",
   "description": "🔨 CLI to inspect a GitHub user's profile: repositories, stars, languages, and recent activity",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "author": {
     "name": "Piotr Kowalski",
