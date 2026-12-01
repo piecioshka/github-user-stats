@@ -24,6 +24,8 @@ Variables already set in the shell take precedence over `.env`.
 - `npm run build` - compile TypeScript to `dist/`
 - `npm start -- <login>` - run the built CLI
 - `npm test` - unit and end-to-end tests (Vitest)
+- `npm run test:watch` - Vitest in watch mode
+- `npm run coverage` - tests with a coverage report in `coverage/`
 - `npm run typecheck` - type-check the sources together with the tests (`npm run build` skips the specs)
 - `npm run lint` - ESLint
 - `npm run format:check` / `npm run format` - Prettier
@@ -36,6 +38,9 @@ Variables already set in the shell take precedence over `.env`.
 - `src/snapshot` - collects the Profile Snapshot: owned repository totals, languages, account age, recent activity
 - `src/render` - terminal report and `--json` output
 - `src/cli.e2e.spec.ts` - runs the built CLI against a local fake GitHub server
+- `src/testing` - fixtures and a fake HTTP client shared by the specs
+- `tsconfig.json` builds `src/` without specs; `tsconfig.test.json` type-checks everything
+- `eslint.config.js` - ESLint 10 flat config on top of `eslint-config-piecioshka`
 
 Domain terms are defined in `GLOSSARY.md`.
 
@@ -66,6 +71,9 @@ The reviews count is approximate: it counts pull requests reviewed by the user t
 
 The commits count can be inflated: the commit search attributes a commit to the account that owns the author email, in any repository. Placeholder identities such as `octocat@nowhere.com` collect hundreds of bot commits from strangers' repositories, which the contribution graph ignores. The report prints a note under the counts in this mode.
 
-## CI and pre-push
+## CI and git hooks
 
-`npm run ci` runs format check, typecheck, build, lint, and tests. The husky `pre-push` hook runs exactly that, so a push that would fail CI is stopped locally. The end-to-end test builds the project itself, so it needs no separate step.
+`npm run ci` runs format check, typecheck, build, lint, and tests, the same steps as `.github/workflows/ci.yml` (on Node 22 and 24). The end-to-end test builds the project itself, so it needs no separate step.
+
+- `pre-commit` - lint-staged runs Prettier on the staged files only, so commits stay fast
+- `pre-push` - runs `npm run ci`, so a push that would fail CI is stopped locally

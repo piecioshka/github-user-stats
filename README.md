@@ -34,16 +34,28 @@ GitHub shows a person's numbers in many places: followers on the profile, stars 
 - 🌍 Languages: what the user actually writes, ranked
 - 🏆 Top repositories: the most starred ones at a glance
 - ⚡ Recent activity: pull requests, issues, commits, and reviews from the last 30 days
-- 🧾 `--json` output _(the same data as the report, ready for `jq` and scripts)_
+- 🧾 `--json` output _(the same data as the report, ready for `jq` and scripts, with a `schemaVersion` to check against)_
 - 🔓 Works anonymously _(a token raises the rate limit and makes recent activity match the profile graph)_
 - 🏢 GitHub Enterprise via `GITHUB_API_URL`
-- 💾 Disk cache, so a rerun costs no API requests
+- 💾 Disk cache, so a rerun costs no API requests _(entries live 12 hours; with a token, recent activity refreshes every hour)_
 
 ## Usage
 
 ```bash
 npx github-user-stats <login>
 ```
+
+Options:
+
+| Option | Effect |
+| --- | --- |
+| `--json` | Print the snapshot as JSON instead of the report |
+| `--no-color` | Plain text without terminal styling _(color is also off when the output is not a terminal)_ |
+| `--no-cache` | Skip the disk cache for this run |
+| `-v`, `--version` | Print the version |
+| `-h`, `--help` | Print the usage |
+
+The login can also be given as `@octocat` or `https://github.com/octocat`.
 
 Examples:
 
