@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { run } from './index.js';
@@ -39,6 +41,19 @@ describe('run', () => {
       expect(errors).toEqual([]);
     },
   );
+
+  it.each(['--version', '-v'])('prints the version for %s', async (flag) => {
+    const logs: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation((message: unknown) => {
+      logs.push(String(message));
+    });
+    expect(await run([flag])).toBe(0);
+    const manifest: { version: string } = JSON.parse(
+      readFileSync('package.json', 'utf8'),
+    );
+    expect(logs).toEqual([manifest.version]);
+    expect(errors).toEqual([]);
+  });
 
   it('reports a missing user', async () => {
     vi.stubGlobal(

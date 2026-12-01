@@ -1,6 +1,6 @@
 /* eslint-disable camelcase -- raw GitHub API payloads are snake_case */
 import { execFile } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import {
   createServer,
   type IncomingMessage,
@@ -95,6 +95,21 @@ describe('github-user-stats CLI', () => {
     });
     rmSync(cacheDir, { recursive: true, force: true });
   });
+
+  it(
+    'prints the version from package.json',
+    async () => {
+      const { stdout } = await run('node', ['bin/cli.js', '--version'], {
+        cwd: ROOT,
+        timeout: RUN_TIMEOUT_MS,
+      });
+      const manifest: { version: string } = JSON.parse(
+        readFileSync(join(ROOT, 'package.json'), 'utf8'),
+      );
+      expect(stdout.trim()).toBe(manifest.version);
+    },
+    RUN_TIMEOUT_MS,
+  );
 
   it(
     'prints the terminal report',

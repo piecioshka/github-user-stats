@@ -51,6 +51,7 @@ Examples:
 npx github-user-stats octocat
 npx github-user-stats octocat --json
 npx github-user-stats octocat --no-color --no-cache
+npx github-user-stats --version
 ```
 
 Development setup, environment variables, and project layout are described in [CONTRIBUTING.md](CONTRIBUTING.md).

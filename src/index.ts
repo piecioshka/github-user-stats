@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { isCacheDisabledByEnv, withCache } from './api/cache.js';
 import { createHttpClient } from './api/http.js';
 import { loadDotEnv } from './env.js';
@@ -8,6 +10,7 @@ import { buildJsonPayload } from './render/json.js';
 import { collectSnapshot } from './snapshot/collect.js';
 
 const USAGE = `Usage: github-user-stats <login> [--json] [--no-color] [--no-cache]
+       github-user-stats --help | --version
 
 Reads the optional GITHUB_TOKEN (or GH_TOKEN) environment variable to raise
 rate limits and to count recent activity like the profile contribution graph;
@@ -38,10 +41,30 @@ async function printSnapshot(
   console.log(renderReport(snapshot, { color }));
 }
 
+/** Version from package.json, which sits one level above `dist/`. */
+function readVersion(): string {
+  const manifest: unknown = JSON.parse(
+    readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+  );
+  if (
+    manifest !== null &&
+    typeof manifest === 'object' &&
+    'version' in manifest &&
+    typeof manifest.version === 'string'
+  ) {
+    return manifest.version;
+  }
+  throw new Error('package.json has no version');
+}
+
 /** Parses the arguments; prints the usage and resolves to a code on exit. */
 function parseOrExit(argv: string[]): CliOptions | number {
   if (argv.includes('--help') || argv.includes('-h')) {
     console.log(USAGE);
+    return 0;
+  }
+  if (argv.includes('--version') || argv.includes('-v')) {
+    console.log(readVersion());
     return 0;
   }
   try {
