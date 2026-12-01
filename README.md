@@ -34,6 +34,8 @@ GitHub shows a person's numbers in many places: followers on the profile, stars 
 - 🌍 Languages: what the user actually writes, ranked
 - 🏆 Top repositories: the most starred ones at a glance
 - ⚡ Recent activity: pull requests, issues, commits, and reviews from the last 30 days _(or any window up to 364 days with `--days`)_
+- 🔥 Streak and contribution calendar: days in a row with public contributions and a week-by-week grid in the terminal _(with a token)_
+- 📂 Active repositories: where the user contributed most in the window _(with a token)_
 - 🧾 `--json` output _(the same data as the report, ready for `jq` and scripts, with a `schemaVersion` to check against)_
 - 🔓 Works anonymously _(a token raises the rate limit and makes recent activity match the profile graph)_
 - 🏢 GitHub Enterprise via `GITHUB_API_URL`

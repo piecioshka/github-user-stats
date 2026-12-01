@@ -14,6 +14,17 @@ const ACTIVITY: RecentActivity = {
   issues: 1,
   commits: 42,
   reviews: 5,
+  breakdown: {
+    repositories: [
+      { name: 'octocat/Hello-World', contributions: 40 },
+      { name: 'octocat/linguist', contributions: 11 },
+    ],
+    calendar: [
+      { date: '2026-11-30', count: 0 },
+      { date: '2026-12-01', count: 4 },
+    ],
+    streak: { current: 1, longest: 1 },
+  },
 };
 
 // Recent activity is a union of two shapes, so it is passed whole rather
@@ -73,13 +84,38 @@ describe('renderReport', () => {
       makeSnapshot(
         {},
         {
-          recentActivity: { ...ACTIVITY, source: 'search' },
+          recentActivity: { ...ACTIVITY, source: 'search', breakdown: null },
           recentActivityError: null,
         },
       ),
       { color: false },
     );
     expect(fromSearch).toContain(`Reviews  5\n${SEARCH_NOTE}\n`);
+  });
+
+  it('renders the streak, active repositories and calendar', () => {
+    const output = renderReport(makeSnapshot(), { color: false });
+    expect(output).toContain('Streak     1 day now, 1 day longest');
+    expect(output).toContain(
+      'Active repositories\noctocat/Hello-World  40\noctocat/linguist     11\n',
+    );
+    expect(output).toContain('Contribution calendar\nMo ·\nTu █\n');
+  });
+
+  it('leaves the breakdown out for search-based activity', () => {
+    const output = renderReport(
+      makeSnapshot(
+        {},
+        {
+          recentActivity: { ...ACTIVITY, source: 'search', breakdown: null },
+          recentActivityError: null,
+        },
+      ),
+      { color: false },
+    );
+    expect(output).not.toContain('Streak');
+    expect(output).not.toContain('Active repositories');
+    expect(output).not.toContain('Contribution calendar');
   });
 
   it('separates the profile URL from the profile fields with a blank line', () => {

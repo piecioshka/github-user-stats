@@ -1,7 +1,19 @@
-import { getContributions } from '../api/contributions.js';
+import {
+  getContributions,
+  type RepositoryContributions,
+} from '../api/contributions.js';
 import { searchCount } from '../api/github.js';
 import type { HttpClient } from '../api/http.js';
 import { describeFailure } from '../errors.js';
+import {
+  buildCalendar,
+  computeStreak,
+  type ContributionDay,
+  type Streak,
+} from './calendar.js';
+
+/** How many Active Repositories the snapshot keeps. */
+export const ACTIVE_REPOSITORIES_LIMIT = 5;
 
 const MS_PER_DAY = 86_400_000;
 const MS_PER_HOUR = 3_600_000;
@@ -22,6 +34,13 @@ export function contributionWindowEnd(now: Date): Date {
  */
 export type ActivitySource = 'contributions' | 'search';
 
+/** Per-repository and per-day detail, only the contribution graph has it. */
+export interface ActivityBreakdown {
+  repositories: RepositoryContributions[];
+  calendar: ContributionDay[];
+  streak: Streak;
+}
+
 export interface RecentActivity {
   since: string;
   source: ActivitySource;
@@ -29,6 +48,8 @@ export interface RecentActivity {
   issues: number;
   commits: number;
   reviews: number;
+  /** `null` for the `search` source. */
+  breakdown: ActivityBreakdown | null;
 }
 
 export type RecentActivityResult =
@@ -60,7 +81,15 @@ async function searchActivity(
     'issues',
     `reviewed-by:${login} is:public type:pr updated:>=${since}`,
   );
-  return { since, source: 'search', pullRequests, issues, commits, reviews };
+  return {
+    since,
+    source: 'search',
+    pullRequests,
+    issues,
+    commits,
+    reviews,
+    breakdown: null,
+  };
 }
 
 async function contributionActivity(
@@ -69,13 +98,27 @@ async function contributionActivity(
   since: string,
   now: Date,
 ): Promise<RecentActivity> {
-  const counts = await getContributions(
+  const data = await getContributions(
     client,
     login,
     new Date(`${since}T00:00:00Z`),
     contributionWindowEnd(now),
   );
-  return { since, source: 'contributions', ...counts };
+  const calendar = buildCalendar(
+    since,
+    now.toISOString().slice(0, 10),
+    data.daily,
+  );
+  return {
+    since,
+    source: 'contributions',
+    ...data.counts,
+    breakdown: {
+      repositories: data.repositories.slice(0, ACTIVE_REPOSITORIES_LIMIT),
+      calendar,
+      streak: computeStreak(calendar),
+    },
+  };
 }
 
 export async function getRecentActivity(

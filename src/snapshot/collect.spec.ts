@@ -58,6 +58,7 @@ describe('collectSnapshot', () => {
       issues: 2,
       commits: 3,
       reviews: 4,
+      breakdown: null,
     });
   });
 

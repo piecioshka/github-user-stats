@@ -12,18 +12,20 @@ export function graphqlUrl(): string {
     : `${rest}/graphql`;
 }
 
-// Each list stops at 100 repositories; a month of activity spread over more
-// than that is rare enough to accept the undercount.
-const BY_REPOSITORY =
-  '(maxRepositories: 100) { repository { isPrivate } contributions { totalCount } }';
+// Each list stops at 100 repositories and 100 contributions per repository.
+// Totals come from `totalCount` and stay exact; only the per-day breakdown
+// can miss the oldest days of a repository active on more than 100 of them.
+function byRepository(nodeFields: string): string {
+  return `(maxRepositories: 100) { repository { isPrivate nameWithOwner } contributions(first: 100) { totalCount nodes { ${nodeFields} } } }`;
+}
 
 export const CONTRIBUTIONS_QUERY = `query($login: String!, $from: DateTime!, $to: DateTime!) {
   user(login: $login) {
     contributionsCollection(from: $from, to: $to) {
-      commitContributionsByRepository${BY_REPOSITORY}
-      pullRequestContributionsByRepository${BY_REPOSITORY}
-      issueContributionsByRepository${BY_REPOSITORY}
-      pullRequestReviewContributionsByRepository${BY_REPOSITORY}
+      commitContributionsByRepository${byRepository('occurredAt commitCount')}
+      pullRequestContributionsByRepository${byRepository('occurredAt')}
+      issueContributionsByRepository${byRepository('occurredAt')}
+      pullRequestReviewContributionsByRepository${byRepository('occurredAt')}
     }
   }
 }`;
@@ -33,6 +35,33 @@ export interface ContributionCounts {
   pullRequests: number;
   issues: number;
   reviews: number;
+}
+
+export interface RepositoryContributions {
+  /** `owner/name` */
+  name: string;
+  contributions: number;
+}
+
+export interface ContributionData {
+  counts: ContributionCounts;
+  /** Public repositories with any contribution, most contributions first. */
+  repositories: RepositoryContributions[];
+  /** Contributions per UTC day (`YYYY-MM-DD`); days without any are absent. */
+  daily: Map<string, number>;
+}
+
+const LISTS: Array<[keyof ContributionCounts, string]> = [
+  ['commits', 'commitContributionsByRepository'],
+  ['pullRequests', 'pullRequestContributionsByRepository'],
+  ['issues', 'issueContributionsByRepository'],
+  ['reviews', 'pullRequestReviewContributionsByRepository'],
+];
+
+interface PublicEntry {
+  name: string;
+  total: number;
+  nodes: unknown[];
 }
 
 function graphqlError(body: Record<string, unknown>): string | null {
@@ -46,25 +75,82 @@ function graphqlError(body: Record<string, unknown>): string | null {
     : 'unknown error';
 }
 
-/** Sums contributions in public repositories, the same scope as the REST data. */
-function sumPublic(collection: Record<string, unknown>, key: string): number {
+/** Reads one list, keeping public repositories only, like the REST data. */
+function publicEntries(
+  collection: Record<string, unknown>,
+  key: string,
+): PublicEntry[] {
   const list = collection[key];
   if (!Array.isArray(list)) {
     throw unexpected(graphqlUrl());
   }
-  let total = 0;
-  for (const item of list) {
+  return list.flatMap((item): PublicEntry[] => {
     if (
-      isRecord(item) &&
-      isRecord(item.repository) &&
-      item.repository.isPrivate === false &&
-      isRecord(item.contributions) &&
-      typeof item.contributions.totalCount === 'number'
+      !isRecord(item) ||
+      !isRecord(item.repository) ||
+      item.repository.isPrivate !== false ||
+      !isRecord(item.contributions) ||
+      typeof item.contributions.totalCount !== 'number'
     ) {
-      total += item.contributions.totalCount;
+      return [];
+    }
+    const { nameWithOwner } = item.repository;
+    const { nodes, totalCount } = item.contributions;
+    return [
+      {
+        name: typeof nameWithOwner === 'string' ? nameWithOwner : '?',
+        total: totalCount,
+        nodes: Array.isArray(nodes) ? nodes : [],
+      },
+    ];
+  });
+}
+
+/** A commit node stands for a day of commits; other nodes for one item. */
+function nodeDay(node: unknown): [string, number] | null {
+  if (!isRecord(node) || typeof node.occurredAt !== 'string') {
+    return null;
+  }
+  const weight = typeof node.commitCount === 'number' ? node.commitCount : 1;
+  return [node.occurredAt.slice(0, 10), weight];
+}
+
+function addTo(map: Map<string, number>, key: string, value: number): void {
+  map.set(key, (map.get(key) ?? 0) + value);
+}
+
+function rankRepositories(
+  perRepository: Map<string, number>,
+): RepositoryContributions[] {
+  return [...perRepository]
+    .map(([name, contributions]) => ({ name, contributions }))
+    .sort(
+      (a, b) =>
+        b.contributions - a.contributions || a.name.localeCompare(b.name),
+    );
+}
+
+function summarize(collection: Record<string, unknown>): ContributionData {
+  const counts: ContributionCounts = {
+    commits: 0,
+    pullRequests: 0,
+    issues: 0,
+    reviews: 0,
+  };
+  const perRepository = new Map<string, number>();
+  const daily = new Map<string, number>();
+  for (const [kind, key] of LISTS) {
+    for (const entry of publicEntries(collection, key)) {
+      counts[kind] += entry.total;
+      addTo(perRepository, entry.name, entry.total);
+      for (const day of entry.nodes.map(nodeDay)) {
+        if (day) {
+          addTo(daily, ...day);
+        }
+      }
     }
   }
-  return total;
+  return { counts, repositories: rankRepositories(perRepository), daily };
 }
 
 function readCollection(body: unknown): Record<string, unknown> {
@@ -97,19 +183,10 @@ export async function getContributions(
   login: string,
   from: Date,
   to: Date,
-): Promise<ContributionCounts> {
+): Promise<ContributionData> {
   const { body } = await client.post(graphqlUrl(), {
     query: CONTRIBUTIONS_QUERY,
     variables: { login, from: from.toISOString(), to: to.toISOString() },
   });
-  const collection = readCollection(body);
-  return {
-    commits: sumPublic(collection, 'commitContributionsByRepository'),
-    pullRequests: sumPublic(collection, 'pullRequestContributionsByRepository'),
-    issues: sumPublic(collection, 'issueContributionsByRepository'),
-    reviews: sumPublic(
-      collection,
-      'pullRequestReviewContributionsByRepository',
-    ),
-  };
+  return summarize(readCollection(body));
 }

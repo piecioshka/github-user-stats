@@ -12,4 +12,8 @@ A one-screen snapshot of a single GitHub user's public profile, the user-level c
 
 **Owned Repository**: A non-fork repository whose owner is the **User**, archived ones included; the base for star and fork totals in the **Profile Snapshot**. _Avoid_: Own repo, source repo, user repo
 
-**Recent Activity**: A short count of what a **User** did in public repositories in the last 30 days, shown as part of the **Profile Snapshot**. Counted from the contribution graph with a token, from the Search API without one. _Avoid_: Activity report, contributions, timeline
+**Recent Activity**: A short count of what a **User** did in public repositories in the last 30 days (or the window set with `--days`), shown as part of the **Profile Snapshot**. Counted from the contribution graph with a token, from the Search API without one. _Avoid_: Activity report, contributions, timeline
+
+**Active Repository**: A public repository where the **User** made **Recent Activity** contributions, ranked by their count; only known with a token. _Avoid_: Busy repo, hot repo
+
+**Streak**: Consecutive UTC days with at least one public contribution inside the **Recent Activity** window; the current one may end yesterday. _Avoid_: Chain, run

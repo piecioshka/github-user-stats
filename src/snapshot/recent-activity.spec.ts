@@ -34,12 +34,18 @@ const GRAPHQL = `POST ${graphqlUrl()}`;
 function byRepository(publicCount: number, privateCount = 0): unknown[] {
   return [
     {
-      repository: { isPrivate: false },
-      contributions: { totalCount: publicCount },
+      repository: { isPrivate: false, nameWithOwner: 'octocat/Hello-World' },
+      contributions: {
+        totalCount: publicCount,
+        nodes: [{ occurredAt: '2026-11-30T15:00:00Z' }],
+      },
     },
     {
-      repository: { isPrivate: true },
-      contributions: { totalCount: privateCount },
+      repository: { isPrivate: true, nameWithOwner: 'octocat/secret' },
+      contributions: {
+        totalCount: privateCount,
+        nodes: [{ occurredAt: '2026-11-29T15:00:00Z' }],
+      },
     },
   ];
 }
@@ -78,6 +84,11 @@ describe('getRecentActivity', () => {
         issues: 3,
         commits: 50,
         reviews: 7,
+        breakdown: {
+          repositories: [{ name: 'octocat/Hello-World', contributions: 64 }],
+          calendar: expect.any(Array),
+          streak: { current: 1, longest: 1 },
+        },
       },
       recentActivityError: null,
     });
@@ -98,6 +109,10 @@ describe('getRecentActivity', () => {
     const client = fakeClient({ [GRAPHQL]: contributionsBody() });
     const result = await getRecentActivity(client, 'octocat', NOW, true, 7);
     expect(result.recentActivity?.since).toBe('2026-11-24');
+    const calendar = result.recentActivity?.breakdown?.calendar ?? [];
+    expect(calendar).toHaveLength(8);
+    expect(calendar.at(-1)).toEqual({ date: '2026-12-01', count: 0 });
+    expect(calendar.at(-2)).toEqual({ date: '2026-11-30', count: 4 });
   });
 
   it('sends the same GraphQL body for runs within one hour', async () => {
@@ -145,6 +160,7 @@ describe('getRecentActivity', () => {
         issues: 3,
         commits: 50,
         reviews: 7,
+        breakdown: null,
       },
       recentActivityError: null,
     });

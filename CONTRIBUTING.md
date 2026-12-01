@@ -56,6 +56,8 @@ All counts cover public repositories only, over the last 30 days or the window s
 
 One GraphQL query to `contributionsCollection(from, to)`, the data behind the profile contribution graph. The four `*ContributionsByRepository` lists are summed over repositories with `isPrivate: false`, so a token that can see private repositories does not leak them into the report. Each list stops at 100 repositories. The window ends at the current full hour, so reruns within an hour send the same query and hit the cache.
 
+The same query also asks for the repository name and the `occurredAt` date of up to 100 contributions per repository. They feed the breakdown in `recentActivity.breakdown`: Active Repositories (all four kinds summed per public repository, top 5), the contribution calendar, and the streak. `contributionCalendar` is not used on purpose, because it counts private contributions too and cannot be filtered. A commit contribution stands for one day of commits in one repository (`occurredAt` is that day at 08:00 UTC, `commitCount` its commits); other contributions are dated by their UTC timestamp. A repository active on more than 100 days of a long `--days` window loses its oldest days in the calendar, while the totals stay exact. The current streak ends today, or yesterday when today has no contributions yet. Without a token `breakdown` is `null`.
+
 GraphQL is not available anonymously, hence the fallback below.
 
 ### Without a token: `search`

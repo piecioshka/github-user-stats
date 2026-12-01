@@ -1,4 +1,6 @@
 import type { ProfileSnapshot } from '../snapshot/collect.js';
+import type { ActivityBreakdown } from '../snapshot/recent-activity.js';
+import { renderCalendar } from './calendar.js';
 
 export interface RenderOptions {
   color: boolean;
@@ -164,6 +166,57 @@ export const SEARCH_NOTE = [
   'Set GITHUB_TOKEN to count them like the profile graph does.',
 ].join('\n');
 
+function days(count: number): string {
+  return `${count} ${count === 1 ? 'day' : 'days'}`;
+}
+
+function renderStreak(
+  breakdown: ActivityBreakdown | null,
+  style: Style,
+): string[] {
+  if (breakdown === null) {
+    return [];
+  }
+  const { current, longest } = breakdown.streak;
+  return [
+    field(style, 'Streak', `${days(current)} now, ${days(longest)} longest`),
+  ];
+}
+
+function renderActiveRepositories(
+  breakdown: ActivityBreakdown,
+  style: Style,
+): string[] {
+  const { repositories } = breakdown;
+  const nameWidth = maxLength(repositories.map((repo) => repo.name)) + NAME_GAP;
+  const countWidth = maxLength(
+    repositories.map((repo) => String(repo.contributions)),
+  );
+  const rows = repositories.map(
+    (repo) =>
+      `${repo.name.padEnd(nameWidth)}${String(repo.contributions).padStart(countWidth)}`,
+  );
+  return [
+    style.title('Active repositories'),
+    ...(rows.length > 0 ? rows : ['none']),
+  ];
+}
+
+/** Sections only the contribution graph can fill; none for the search. */
+function renderBreakdown(snapshot: ProfileSnapshot, style: Style): string[][] {
+  const breakdown = snapshot.recentActivity?.breakdown;
+  if (!breakdown) {
+    return [];
+  }
+  return [
+    renderActiveRepositories(breakdown, style),
+    [
+      style.title('Contribution calendar'),
+      ...renderCalendar(breakdown.calendar, style.label),
+    ],
+  ];
+}
+
 function renderActivity(snapshot: ProfileSnapshot, style: Style): string[] {
   const { recentActivity } = snapshot;
   if (recentActivity === null) {
@@ -179,6 +232,7 @@ function renderActivity(snapshot: ProfileSnapshot, style: Style): string[] {
         ['Reviews', recentActivity.reviews],
       ],
     ]),
+    ...renderStreak(recentActivity.breakdown, style),
     ...(recentActivity.source === 'search' ? [style.label(SEARCH_NOTE)] : []),
   ];
 }
@@ -198,6 +252,7 @@ export function renderReport(
     renderLanguages(snapshot, style),
     renderTopRepositories(snapshot, style),
     renderActivity(snapshot, style),
+    ...renderBreakdown(snapshot, style),
   ];
   return `${sections.map((lines) => lines.join('\n')).join('\n\n')}\n`;
 }
