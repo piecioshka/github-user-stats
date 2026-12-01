@@ -6,6 +6,16 @@ import { describeFailure } from '../errors.js';
 export const RECENT_ACTIVITY_DAYS = 30;
 
 const MS_PER_DAY = 86_400_000;
+const MS_PER_HOUR = 3_600_000;
+
+/**
+ * The end of the GraphQL window, floored to the full hour. The query body is
+ * the cache key, so a millisecond timestamp would make every run a miss and
+ * leave a new cache file behind.
+ */
+export function contributionWindowEnd(now: Date): Date {
+  return new Date(Math.floor(now.getTime() / MS_PER_HOUR) * MS_PER_HOUR);
+}
 
 /**
  * `contributions` - the GraphQL contribution graph (needs a token);
@@ -65,7 +75,7 @@ async function contributionActivity(
     client,
     login,
     new Date(`${since}T00:00:00Z`),
-    now,
+    contributionWindowEnd(now),
   );
   return { since, source: 'contributions', ...counts };
 }

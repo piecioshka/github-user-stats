@@ -4,7 +4,7 @@ import { CONTRIBUTIONS_QUERY, graphqlUrl } from '../api/contributions.js';
 import { apiUrl } from '../api/github.js';
 import { RateLimitError } from '../api/http.js';
 import { fakeClient } from '../testing/fixtures.js';
-import { getRecentActivity } from './recent-activity.js';
+import { contributionWindowEnd, getRecentActivity } from './recent-activity.js';
 
 const NOW = new Date('2026-12-01T12:00:00Z');
 
@@ -59,6 +59,14 @@ function contributionsBody(): unknown {
   };
 }
 
+describe('contributionWindowEnd', () => {
+  it('floors the time to the full hour', () => {
+    expect(
+      contributionWindowEnd(new Date('2026-12-01T13:40:04.782Z')).toISOString(),
+    ).toBe('2026-12-01T13:00:00.000Z');
+  });
+});
+
 describe('getRecentActivity', () => {
   it('counts public contributions through GraphQL when authenticated', async () => {
     const client = fakeClient({ [GRAPHQL]: contributionsBody() });
@@ -84,6 +92,24 @@ describe('getRecentActivity', () => {
         },
       },
     ]);
+  });
+
+  it('sends the same GraphQL body for runs within one hour', async () => {
+    const first = fakeClient({ [GRAPHQL]: contributionsBody() });
+    const second = fakeClient({ [GRAPHQL]: contributionsBody() });
+    await getRecentActivity(
+      first,
+      'octocat',
+      new Date('2026-12-01T12:05:00.123Z'),
+      true,
+    );
+    await getRecentActivity(
+      second,
+      'octocat',
+      new Date('2026-12-01T12:55:59.999Z'),
+      true,
+    );
+    expect(first.postBodies).toEqual(second.postBodies);
   });
 
   it('reports a GraphQL error as unavailable activity', async () => {

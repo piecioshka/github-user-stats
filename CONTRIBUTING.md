@@ -44,7 +44,7 @@ All counts cover the last 30 days and public repositories only. The JSON output 
 
 ### With a token: `contributions`
 
-One GraphQL query to `contributionsCollection(from, to)`, the data behind the profile contribution graph. The four `*ContributionsByRepository` lists are summed over repositories with `isPrivate: false`, so a token that can see private repositories does not leak them into the report. Each list stops at 100 repositories.
+One GraphQL query to `contributionsCollection(from, to)`, the data behind the profile contribution graph. The four `*ContributionsByRepository` lists are summed over repositories with `isPrivate: false`, so a token that can see private repositories does not leak them into the report. Each list stops at 100 repositories. The window ends at the current full hour, so reruns within an hour send the same query and hit the cache.
 
 GraphQL is not available anonymously, hence the fallback below.
 
