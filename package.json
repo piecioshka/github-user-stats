@@ -20,7 +20,7 @@
     "count": "find . -name '*.ts' -not -path './node_modules/*' | xargs wc -l | sort -r",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint . --ext .js,.ts",
+    "lint": "eslint .",
     "prepare": "husky",
     "prepack": "npm run build",
     "pre-commit": "lint-staged",
@@ -29,10 +29,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.3",
-    "@typescript-eslint/eslint-plugin": "^8.71.0",
-    "@typescript-eslint/parser": "^8.71.0",
     "@vitest/coverage-v8": "^5.0.3",
-    "eslint": "^8.57.0",
+    "eslint": "^10.16.0",
     "eslint-config-piecioshka": "^3.0.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-import": "^2.32.0",
@@ -40,10 +38,12 @@
     "eslint-plugin-prettier": "^5.5.4",
     "eslint-plugin-smells": "^1.0.1",
     "eslint-plugin-todo-with-label": "^3.0.1",
+    "globals": "^17.14.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
     "prettier": "^3.9.9",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^5.0.3"
   },
   "repository": {
@@ -75,5 +75,16 @@
   "types": "./types/index.d.ts",
   "bin": {
     "github-user-stats": "bin/cli.js"
+  },
+  "overrides": {
+    "eslint-config-piecioshka": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-import": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-todo-with-label": {
+      "eslint": "$eslint"
+    }
   }
 }
