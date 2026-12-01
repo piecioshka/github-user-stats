@@ -39,6 +39,10 @@ Variables already set in the shell take precedence over `.env`.
 
 Domain terms are defined in `GLOSSARY.md`.
 
+## JSON output
+
+`--json` prints the Profile Snapshot with a top-level `schemaVersion` (currently `1`, `JSON_SCHEMA_VERSION` in `src/render/json.ts`). Bump it when a field is renamed, removed, or changes meaning; adding a field does not need a bump. `src/render/json.spec.ts` pins the field names, so an accidental change fails the tests.
+
 ## How Recent Activity is counted
 
 All counts cover the last 30 days and public repositories only. The JSON output names the method in `recentActivity.source`.

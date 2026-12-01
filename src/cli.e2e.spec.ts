@@ -127,6 +127,7 @@ describe('github-user-stats CLI', () => {
     'prints the snapshot as JSON with --json',
     async () => {
       const parsed: {
+        schemaVersion: number;
         profile: { login: string };
         recentActivity: {
           pullRequests: number;
@@ -135,6 +136,7 @@ describe('github-user-stats CLI', () => {
           reviews: number;
         };
       } = JSON.parse(await runCli('--json'));
+      expect(parsed.schemaVersion).toBe(1);
       expect(parsed.profile.login).toBe('octocat');
       expect(parsed.recentActivity).toMatchObject({
         pullRequests: 3,

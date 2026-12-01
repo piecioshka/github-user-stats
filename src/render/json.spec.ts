@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ProfileSnapshot } from '../snapshot/collect.js';
-import { buildJsonPayload } from './json.js';
+import { buildJsonPayload, JSON_SCHEMA_VERSION } from './json.js';
 
 describe('buildJsonPayload', () => {
-  it('keeps the snapshot fields', () => {
+  it('keeps the snapshot fields and adds the schema version', () => {
     const snapshot: ProfileSnapshot = {
       profile: {
         login: 'octocat',
@@ -33,7 +33,10 @@ describe('buildJsonPayload', () => {
       recentActivity: null,
       recentActivityError: 'boom',
     };
-    expect(buildJsonPayload(snapshot)).toEqual(snapshot);
+    expect(buildJsonPayload(snapshot)).toEqual({
+      schemaVersion: JSON_SCHEMA_VERSION,
+      ...snapshot,
+    });
   });
 
   it('pins the JSON shape', () => {
@@ -72,8 +75,10 @@ describe('buildJsonPayload', () => {
       'recentActivity',
       'recentActivityError',
       'repositories',
+      'schemaVersion',
       'topRepositories',
     ]);
+    expect(payload.schemaVersion).toBe(1);
     expect(Object.keys(payload.profile).sort()).toEqual([
       'bio',
       'blog',
