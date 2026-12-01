@@ -1,6 +1,6 @@
 # github-user-stats
 
-A one-screen snapshot of a single GitHub user's public profile, the user-level counterpart of `github-repo-stats`. Long-range activity analysis belongs to `github-user-activity`, not here.
+A one-screen snapshot of a single GitHub user's public profile, the user-level counterpart of `github-repo-stats`.
 
 ## Language
 

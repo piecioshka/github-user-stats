@@ -25,7 +25,7 @@
 
 GitHub shows a person's numbers in many places: followers on the profile, stars on each repository, languages in a chart you have to hover, contributions in a calendar. Getting one honest picture of a user means opening a dozen tabs and adding things up by hand.
 
-`github-user-stats` is the user-level counterpart of [github-repo-stats](https://github.com/piecioshka/github-repo-stats): one command, one screen. For long-range activity analysis see [github-user-activity](https://github.com/piecioshka/github-user-activity).
+`github-user-stats` is the user-level counterpart of [github-repo-stats](https://github.com/piecioshka/github-repo-stats): one command, one screen.
 
 ## Features
 
