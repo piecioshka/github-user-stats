@@ -24,6 +24,7 @@ Variables already set in the shell take precedence over `.env`.
 - `npm run build` - compile TypeScript to `dist/`
 - `npm start -- <login>` - run the built CLI
 - `npm test` - unit and end-to-end tests (Vitest)
+- `npm run typecheck` - type-check the sources together with the tests (`npm run build` skips the specs)
 - `npm run lint` - ESLint
 - `npm run format:check` / `npm run format` - Prettier
 - `npm run ci` - the same steps as the CI workflow
@@ -63,4 +64,4 @@ The commits count can be inflated: the commit search attributes a commit to the 
 
 ## CI and pre-push
 
-`npm run ci` runs format check, build, lint, and tests. The husky `pre-push` hook runs exactly that, so a push that would fail CI is stopped locally. The end-to-end test builds the project itself, so it needs no separate step.
+`npm run ci` runs format check, typecheck, build, lint, and tests. The husky `pre-push` hook runs exactly that, so a push that would fail CI is stopped locally. The end-to-end test builds the project itself, so it needs no separate step.

@@ -1,10 +1,29 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ProfileSnapshot } from '../snapshot/collect.js';
+import type {
+  RecentActivity,
+  RecentActivityResult,
+} from '../snapshot/recent-activity.js';
 import { renderReport, SEARCH_NOTE } from './console.js';
 
+const ACTIVITY: RecentActivity = {
+  since: '2026-11-01',
+  source: 'contributions',
+  pullRequests: 3,
+  issues: 1,
+  commits: 42,
+  reviews: 5,
+};
+
+// Recent activity is a union of two shapes, so it is passed whole rather
+// than mixed into a partial override.
 function makeSnapshot(
-  overrides: Partial<ProfileSnapshot> = {},
+  overrides: Partial<Omit<ProfileSnapshot, keyof RecentActivityResult>> = {},
+  activity: RecentActivityResult = {
+    recentActivity: ACTIVITY,
+    recentActivityError: null,
+  },
 ): ProfileSnapshot {
   return {
     profile: {
@@ -31,16 +50,8 @@ function makeSnapshot(
     },
     languages: [{ language: 'Ruby', repositories: 3, percent: 38 }],
     topRepositories: [{ name: 'Spoon-Knife', stars: 13000, language: 'HTML' }],
-    recentActivity: {
-      since: '2026-11-01',
-      source: 'contributions',
-      pullRequests: 3,
-      issues: 1,
-      commits: 42,
-      reviews: 5,
-    },
-    recentActivityError: null,
     ...overrides,
+    ...activity,
   };
 }
 
@@ -58,14 +69,14 @@ describe('renderReport', () => {
     const fromGraph = renderReport(makeSnapshot(), { color: false });
     expect(fromGraph).not.toContain(SEARCH_NOTE);
 
-    const base = makeSnapshot();
     const fromSearch = renderReport(
-      makeSnapshot({
-        recentActivity: base.recentActivity && {
-          ...base.recentActivity,
-          source: 'search',
+      makeSnapshot(
+        {},
+        {
+          recentActivity: { ...ACTIVITY, source: 'search' },
+          recentActivityError: null,
         },
-      }),
+      ),
       { color: false },
     );
     expect(fromSearch).toContain(`Reviews  5\n${SEARCH_NOTE}\n`);
@@ -109,10 +120,10 @@ describe('renderReport', () => {
 
   it('explains unavailable recent activity', () => {
     const output = renderReport(
-      makeSnapshot({
-        recentActivity: null,
-        recentActivityError: 'rate limited',
-      }),
+      makeSnapshot(
+        {},
+        { recentActivity: null, recentActivityError: 'rate limited' },
+      ),
       { color: false },
     );
     expect(output).toContain('Recent activity: unavailable - rate limited');

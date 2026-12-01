@@ -35,7 +35,7 @@ describe('createHttpClient', () => {
     await vi.runAllTimersAsync();
     await pending;
 
-    const headers = fetchMock.mock.calls[0][1].headers;
+    const headers = fetchMock.mock.calls[0]?.[1].headers;
     expect(headers.Accept).toEqual('application/vnd.github+json');
     expect(headers['User-Agent']).toEqual('github-user-stats');
     expect(headers.Authorization).toBeUndefined();
@@ -64,7 +64,7 @@ describe('createHttpClient', () => {
     await vi.runAllTimersAsync();
     await pending;
 
-    const headers = fetchMock.mock.calls[0][1].headers;
+    const headers = fetchMock.mock.calls[0]?.[1].headers;
     expect(headers.Authorization).toEqual('Bearer secret');
   });
 
@@ -213,7 +213,7 @@ describe('createHttpClient', () => {
     await vi.runAllTimersAsync();
     await pending;
 
-    const init = fetchMock.mock.calls[0][1];
+    const init = fetchMock.mock.calls[0]?.[1];
     expect(init.method).toBe('POST');
     expect(init.headers.Authorization).toBe('Bearer secret');
     expect(init.headers['Content-Type']).toBe('application/json');
@@ -228,7 +228,7 @@ describe('createHttpClient', () => {
     await vi.runAllTimersAsync();
     await pending;
 
-    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+    expect(fetchMock.mock.calls[0]?.[1].signal).toBeInstanceOf(AbortSignal);
   });
 
   it('retries timed out requests and reports the timeout', async () => {

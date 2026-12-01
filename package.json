@@ -24,7 +24,8 @@
     "prepare": "husky",
     "prepack": "npm run build",
     "pre-commit": "lint-staged",
-    "ci": "npm run format:check && npm run build && npm run lint && npm test"
+    "ci": "npm run format:check && npm run typecheck && npm run build && npm run lint && npm test",
+    "typecheck": "tsc -p tsconfig.test.json"
   },
   "devDependencies": {
     "@types/node": "^26.6.3",

@@ -23,10 +23,19 @@ function result(init: Partial<GetResult> = {}): GetResult {
   };
 }
 
+/** Path of the single entry in the directory. */
+function onlyEntry(directory: string): string {
+  const files = readdirSync(directory);
+  const [file] = files;
+  if (files.length !== 1 || file === undefined) {
+    throw new Error(`Expected one cache entry, found ${files.length}`);
+  }
+  return join(directory, file);
+}
+
 /** Rewrites the stamp of the single entry in the directory, in hours back. */
 function ageEntry(directory: string, hours: number): void {
-  const [file] = readdirSync(directory);
-  const target = join(directory, file);
+  const target = onlyEntry(directory);
   const entry = JSON.parse(readFileSync(target, 'utf8'));
   entry.savedAt = Date.now() - hours * 60 * 60 * 1000;
   writeFileSync(target, JSON.stringify(entry), 'utf8');
@@ -153,10 +162,10 @@ describe('cache', () => {
 
     it('drops an entry with an unusable timestamp', () => {
       writeCache(URL, result(), directory);
-      const [file] = readdirSync(directory);
-      const entry = JSON.parse(readFileSync(join(directory, file), 'utf8'));
+      const file = onlyEntry(directory);
+      const entry = JSON.parse(readFileSync(file, 'utf8'));
       delete entry.savedAt;
-      writeFileSync(join(directory, file), JSON.stringify(entry), 'utf8');
+      writeFileSync(file, JSON.stringify(entry), 'utf8');
 
       expect(readCache(URL, directory)).toBeNull();
     });
@@ -165,8 +174,8 @@ describe('cache', () => {
       // "null" parses fine, and reading .savedAt off it used to throw.
       for (const content of ['null', '42', '"text"', '[]', '{"status":"ok"}']) {
         writeCache(URL, result(), directory);
-        const [file] = readdirSync(directory);
-        writeFileSync(join(directory, file), content, 'utf8');
+        const file = onlyEntry(directory);
+        writeFileSync(file, content, 'utf8');
 
         expect(readCache(URL, directory)).toBeNull();
       }
@@ -174,10 +183,10 @@ describe('cache', () => {
 
     it('drops header values that are not strings', () => {
       writeCache(URL, result(), directory);
-      const [file] = readdirSync(directory);
-      const entry = JSON.parse(readFileSync(join(directory, file), 'utf8'));
+      const file = onlyEntry(directory);
+      const entry = JSON.parse(readFileSync(file, 'utf8'));
       entry.headers = { etag: 'W/"abc"', weird: { nested: true } };
-      writeFileSync(join(directory, file), JSON.stringify(entry), 'utf8');
+      writeFileSync(file, JSON.stringify(entry), 'utf8');
 
       const cached = readCache(URL, directory);
 
@@ -187,8 +196,8 @@ describe('cache', () => {
 
     it('treats a corrupted entry as a missing one', () => {
       writeCache(URL, result(), directory);
-      const [file] = readdirSync(directory);
-      writeFileSync(join(directory, file), '{ not json', 'utf8');
+      const file = onlyEntry(directory);
+      writeFileSync(file, '{ not json', 'utf8');
 
       expect(readCache(URL, directory)).toBeNull();
     });
