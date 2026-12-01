@@ -1,0 +1,60 @@
+# github-user-stats 🔨
+
+<!-- prettier-ignore-start -->
+
+![cli-available](https://badgen.net/static/cli/available/?icon=terminal)
+[![node version](https://img.shields.io/node/v/github-user-stats.svg)](https://www.npmjs.com/package/github-user-stats)
+[![npm version](https://badge.fury.io/js/github-user-stats.svg)](https://badge.fury.io/js/github-user-stats)
+[![downloads count](https://img.shields.io/npm/dt/github-user-stats.svg)](https://www.npmjs.com/package/github-user-stats)
+[![size](https://packagephobia.com/badge?p=github-user-stats)](https://packagephobia.com/result?p=github-user-stats)
+[![license](https://img.shields.io/npm/l/github-user-stats.svg)](https://piecioshka.mit-license.org)
+[![github-ci](https://github.com/piecioshka/github-user-stats/actions/workflows/ci.yml/badge.svg)](https://github.com/piecioshka/github-user-stats/actions/workflows/ci.yml)
+![typescript](https://img.shields.io/badge/built%20with-TypeScript-3178c6.svg)
+
+<!-- prettier-ignore-end -->
+
+🔨 CLI to inspect a GitHub user's profile: repositories, stars, languages, and recent activity.
+
+> Give a ⭐️ if this project helped you!
+
+## Preview 🎉
+
+[![github-user-stats demo](docs/demo-poster.png)](docs/demo.gif)
+
+## Why this exists
+
+GitHub shows a person's numbers in many places: followers on the profile, stars on each repository, languages in a chart you have to hover, contributions in a calendar. Getting one honest picture of a user means opening a dozen tabs and adding things up by hand.
+
+`github-user-stats` is the user-level counterpart of [github-repo-stats](https://github.com/piecioshka/github-repo-stats): one command, one screen. For long-range activity analysis see [github-user-activity](https://github.com/piecioshka/github-user-activity).
+
+## Features
+
+- 📸 Profile snapshot: name, bio, company, location, followers, account age
+- 📦 Owned repository totals: repositories, stars, and forks _(forks of other people's work are left out)_
+- 🌍 Languages: what the user actually writes, ranked
+- 🏆 Top repositories: the most starred ones at a glance
+- ⚡ Recent activity: pull requests, issues, commits, and reviews from the last 30 days
+- 🧾 `--json` output _(the same data as the report, ready for `jq` and scripts)_
+- 🔓 Works anonymously _(a token raises the rate limit and makes recent activity match the profile graph)_
+- 🏢 GitHub Enterprise via `GITHUB_API_URL`
+- 💾 Disk cache, so a rerun costs no API requests
+
+## Usage
+
+```bash
+npx github-user-stats <login>
+```
+
+Examples:
+
+```bash
+npx github-user-stats octocat
+npx github-user-stats octocat --json
+npx github-user-stats octocat --no-color --no-cache
+```
+
+Development setup, environment variables, and project layout are described in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[The MIT License](https://piecioshka.mit-license.org) @ 2026

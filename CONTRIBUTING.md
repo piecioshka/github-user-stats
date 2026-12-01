@@ -1,0 +1,66 @@
+# Contributing
+
+## Setup
+
+```bash
+npm install
+cp .env.example .env
+```
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `GITHUB_TOKEN` / `GH_TOKEN` | Optional token; raises the rate limit and switches Recent Activity to the GraphQL contribution graph. Read only from the environment, no CLI flag. |
+| `GITHUB_API_URL` | API base URL, for GitHub Enterprise e.g. `https://github.mycompany.com/api/v3`. Defaults to `https://api.github.com`. Must use `https://` (plain `http://` only for localhost). |
+| `CACHE_TTL_HOURS` | Cache lifetime in hours. Defaults to 12, `0` keeps entries forever. |
+| `NO_CACHE` | `true` skips the cache on every run, like `--no-cache`. |
+| `XDG_CACHE_HOME` | Cache root; responses live in `$XDG_CACHE_HOME/github-user-stats`, falling back to `~/.cache/github-user-stats`. |
+
+Variables already set in the shell take precedence over `.env`.
+
+## npm scripts
+
+- `npm run build` - compile TypeScript to `dist/`
+- `npm start -- <login>` - run the built CLI
+- `npm test` - unit and end-to-end tests (Vitest)
+- `npm run lint` - ESLint
+- `npm run format:check` / `npm run format` - Prettier
+- `npm run ci` - the same steps as the CI workflow
+
+## Project layout
+
+- `bin/cli.js` - thin entry point calling `dist/index.js`
+- `src/api` - HTTP client (throttling, retries, rate limit handling), disk cache, GitHub endpoints
+- `src/snapshot` - collects the Profile Snapshot: owned repository totals, languages, account age, recent activity
+- `src/render` - terminal report and `--json` output
+- `src/cli.e2e.spec.ts` - runs the built CLI against a local fake GitHub server
+
+Domain terms are defined in `GLOSSARY.md`.
+
+## How Recent Activity is counted
+
+All counts cover the last 30 days and public repositories only. The JSON output names the method in `recentActivity.source`.
+
+### With a token: `contributions`
+
+One GraphQL query to `contributionsCollection(from, to)`, the data behind the profile contribution graph. The four `*ContributionsByRepository` lists are summed over repositories with `isPrivate: false`, so a token that can see private repositories does not leak them into the report. Each list stops at 100 repositories.
+
+GraphQL is not available anonymously, hence the fallback below.
+
+### Without a token: `search`
+
+Four Search API queries, each reading `total_count` from a response with `per_page=1`:
+
+- pull requests: `author:<login> is:public type:pr created:>=<since>` (issues search)
+- issues: `author:<login> is:public type:issue created:>=<since>` (issues search)
+- commits: `author:<login> is:public author-date:>=<since>` (commits search)
+- reviews: `reviewed-by:<login> is:public type:pr updated:>=<since>` (issues search)
+
+The reviews count is approximate: it counts pull requests reviewed by the user that were updated in the window.
+
+The commits count can be inflated: the commit search attributes a commit to the account that owns the author email, in any repository. Placeholder identities such as `octocat@nowhere.com` collect hundreds of bot commits from strangers' repositories, which the contribution graph ignores. The report prints a note under the counts in this mode.
+
+## CI and pre-push
+
+`npm run ci` runs format check, build, lint, and tests. The husky `pre-push` hook runs exactly that, so a push that would fail CI is stopped locally. The end-to-end test builds the project itself, so it needs no separate step.

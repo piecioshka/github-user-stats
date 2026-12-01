@@ -1,0 +1,137 @@
+/* eslint-disable camelcase -- raw GitHub API payloads are snake_case */
+import { describe, expect, it } from 'vitest';
+import { CONTRIBUTIONS_QUERY, graphqlUrl } from '../api/contributions.js';
+import { apiUrl } from '../api/github.js';
+import { RateLimitError } from '../api/http.js';
+import { fakeClient } from '../testing/fixtures.js';
+import { getRecentActivity } from './recent-activity.js';
+
+const NOW = new Date('2026-12-01T12:00:00Z');
+
+function searchUrl(kind: string, query: string): string {
+  return `${apiUrl()}/search/${kind}?q=${encodeURIComponent(query)}&per_page=1`;
+}
+
+const PRS = searchUrl(
+  'issues',
+  'author:octocat is:public type:pr created:>=2026-11-01',
+);
+const ISSUES = searchUrl(
+  'issues',
+  'author:octocat is:public type:issue created:>=2026-11-01',
+);
+const COMMITS = searchUrl(
+  'commits',
+  'author:octocat is:public author-date:>=2026-11-01',
+);
+const REVIEWS = searchUrl(
+  'issues',
+  'reviewed-by:octocat is:public type:pr updated:>=2026-11-01',
+);
+
+const GRAPHQL = `POST ${graphqlUrl()}`;
+
+function byRepository(publicCount: number, privateCount = 0): unknown[] {
+  return [
+    {
+      repository: { isPrivate: false },
+      contributions: { totalCount: publicCount },
+    },
+    {
+      repository: { isPrivate: true },
+      contributions: { totalCount: privateCount },
+    },
+  ];
+}
+
+function contributionsBody(): unknown {
+  return {
+    data: {
+      user: {
+        contributionsCollection: {
+          commitContributionsByRepository: byRepository(50, 900),
+          pullRequestContributionsByRepository: byRepository(4),
+          issueContributionsByRepository: byRepository(3),
+          pullRequestReviewContributionsByRepository: byRepository(7, 1),
+        },
+      },
+    },
+  };
+}
+
+describe('getRecentActivity', () => {
+  it('counts public contributions through GraphQL when authenticated', async () => {
+    const client = fakeClient({ [GRAPHQL]: contributionsBody() });
+    expect(await getRecentActivity(client, 'octocat', NOW, true)).toEqual({
+      recentActivity: {
+        since: '2026-11-01',
+        source: 'contributions',
+        pullRequests: 4,
+        issues: 3,
+        commits: 50,
+        reviews: 7,
+      },
+      recentActivityError: null,
+    });
+    expect(client.calls).toEqual([GRAPHQL]);
+    expect(client.postBodies).toEqual([
+      {
+        query: CONTRIBUTIONS_QUERY,
+        variables: {
+          login: 'octocat',
+          from: '2026-11-01T00:00:00.000Z',
+          to: NOW.toISOString(),
+        },
+      },
+    ]);
+  });
+
+  it('reports a GraphQL error as unavailable activity', async () => {
+    const client = fakeClient({
+      [GRAPHQL]: { errors: [{ message: 'Something went wrong' }] },
+    });
+    expect(await getRecentActivity(client, 'octocat', NOW, true)).toEqual({
+      recentActivity: null,
+      recentActivityError: 'GitHub GraphQL API error: Something went wrong',
+    });
+  });
+
+  it('maps the four search counts when anonymous', async () => {
+    const client = fakeClient({
+      [PRS]: { total_count: 4 },
+      [ISSUES]: { total_count: 3 },
+      [COMMITS]: { total_count: 50 },
+      [REVIEWS]: { total_count: 7 },
+    });
+    expect(await getRecentActivity(client, 'octocat', NOW, false)).toEqual({
+      recentActivity: {
+        since: '2026-11-01',
+        source: 'search',
+        pullRequests: 4,
+        issues: 3,
+        commits: 50,
+        reviews: 7,
+      },
+      recentActivityError: null,
+    });
+    expect(client.calls).toEqual([PRS, ISSUES, COMMITS, REVIEWS]);
+  });
+
+  it('suggests a token when rate limited without one', async () => {
+    const client = fakeClient({
+      [PRS]: { total_count: 1 },
+      [ISSUES]: { total_count: 1 },
+      [COMMITS]: new RateLimitError(null),
+    });
+    const result = await getRecentActivity(client, 'octocat', NOW, false);
+    expect(result.recentActivity).toBeNull();
+    expect(result.recentActivityError).toContain('GITHUB_TOKEN');
+  });
+
+  it('does not suggest a token when authenticated', async () => {
+    const client = fakeClient({ [GRAPHQL]: new RateLimitError(null) });
+    const result = await getRecentActivity(client, 'octocat', NOW, true);
+    expect(result.recentActivity).toBeNull();
+    expect(result.recentActivityError).not.toContain('GITHUB_TOKEN');
+  });
+});

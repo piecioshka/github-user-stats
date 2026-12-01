@@ -1,0 +1,78 @@
+{
+  "type": "module",
+  "name": "github-user-stats",
+  "description": "🔨 CLI to inspect a GitHub user's profile: repositories, stars, languages, and recent activity",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": {
+    "name": "Piotr Kowalski",
+    "email": "piecioshka@gmail.com",
+    "url": "https://piecioshka.pl/"
+  },
+  "scripts": {
+    "clear": "rm -rf dist/ types/ coverage/",
+    "clear:all": "rm -rf node_modules/ && npm run clear",
+    "build": "tsc",
+    "start": "node bin/cli.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "npm run test -- --coverage",
+    "count": "find . -name '*.ts' -not -path './node_modules/*' | xargs wc -l | sort -r",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --ext .js,.ts",
+    "prepare": "husky",
+    "prepack": "npm run build",
+    "pre-commit": "lint-staged",
+    "ci": "npm run format:check && npm run build && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.3",
+    "@typescript-eslint/eslint-plugin": "^8.71.0",
+    "@typescript-eslint/parser": "^8.71.0",
+    "@vitest/coverage-v8": "^5.0.3",
+    "eslint": "^8.57.0",
+    "eslint-config-piecioshka": "^3.0.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-jsdoc": "^65.0.1",
+    "eslint-plugin-prettier": "^5.5.4",
+    "eslint-plugin-smells": "^1.0.1",
+    "eslint-plugin-todo-with-label": "^3.0.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.0",
+    "prettier": "^3.9.9",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/piecioshka/github-user-stats.git"
+  },
+  "engines": {
+    "node": "^22.22.2 || >=24.15"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "types",
+    "package.json",
+    "LICENSE",
+    "README.md",
+    "!**/*.spec.*",
+    "!**/*.test.*"
+  ],
+  "keywords": [
+    "github",
+    "user",
+    "profile",
+    "stats",
+    "statistics",
+    "cli"
+  ],
+  "main": "./dist/index.js",
+  "types": "./types/index.d.ts",
+  "bin": {
+    "github-user-stats": "bin/cli.js"
+  }
+}
