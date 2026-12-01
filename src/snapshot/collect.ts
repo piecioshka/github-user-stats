@@ -23,6 +23,8 @@ export type ProfileSnapshot = {
 export interface CollectOptions {
   now: Date;
   authenticated: boolean;
+  /** Length of the Recent Activity window. */
+  days: number;
 }
 
 export async function collectSnapshot(
@@ -39,6 +41,7 @@ export async function collectSnapshot(
     login,
     options.now,
     options.authenticated,
+    options.days,
   );
   return {
     profile,

@@ -4,13 +4,22 @@ import { isCacheDisabledByEnv, withCache } from './api/cache.js';
 import { createHttpClient } from './api/http.js';
 import { loadDotEnv } from './env.js';
 import { describeFailure, errorMessage } from './errors.js';
-import { parseCliArgs, UsageError, type CliOptions } from './parse-args.js';
+import {
+  DEFAULT_DAYS,
+  MAX_DAYS,
+  parseCliArgs,
+  UsageError,
+  type CliOptions,
+} from './parse-args.js';
 import { renderReport } from './render/console.js';
 import { buildJsonPayload } from './render/json.js';
 import { collectSnapshot } from './snapshot/collect.js';
 
 const USAGE = `Usage: github-user-stats <login> [--json] [--no-color] [--no-cache]
+                         [--days <n>]
        github-user-stats --help | --version
+
+--days <n> sets the recent activity window (default ${DEFAULT_DAYS}, at most ${MAX_DAYS}).
 
 Reads the optional GITHUB_TOKEN (or GH_TOKEN) environment variable to raise
 rate limits and to count recent activity like the profile contribution graph;
@@ -32,6 +41,7 @@ async function printSnapshot(
   const snapshot = await collectSnapshot(client, options.login, {
     now: new Date(),
     authenticated: Boolean(token),
+    days: options.days,
   });
   if (options.json) {
     console.log(JSON.stringify(buildJsonPayload(snapshot), null, 2));

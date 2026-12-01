@@ -33,7 +33,7 @@ GitHub shows a person's numbers in many places: followers on the profile, stars 
 - 📦 Owned repository totals: repositories, stars, and forks _(forks of other people's work are left out)_
 - 🌍 Languages: what the user actually writes, ranked
 - 🏆 Top repositories: the most starred ones at a glance
-- ⚡ Recent activity: pull requests, issues, commits, and reviews from the last 30 days
+- ⚡ Recent activity: pull requests, issues, commits, and reviews from the last 30 days _(or any window up to 364 days with `--days`)_
 - 🧾 `--json` output _(the same data as the report, ready for `jq` and scripts, with a `schemaVersion` to check against)_
 - 🔓 Works anonymously _(a token raises the rate limit and makes recent activity match the profile graph)_
 - 🏢 GitHub Enterprise via `GITHUB_API_URL`
@@ -52,6 +52,7 @@ Options:
 | `--json` | Print the snapshot as JSON instead of the report |
 | `--no-color` | Plain text without terminal styling _(color is also off when the output is not a terminal)_ |
 | `--no-cache` | Skip the disk cache for this run |
+| `--days <n>` | Recent activity window in days _(default 30, at most 364)_ |
 | `-v`, `--version` | Print the version |
 | `-h`, `--help` | Print the usage |
 
@@ -62,6 +63,7 @@ Examples:
 ```bash
 npx github-user-stats octocat
 npx github-user-stats octocat --json
+npx github-user-stats octocat --days 7
 npx github-user-stats octocat --no-color --no-cache
 npx github-user-stats --version
 ```

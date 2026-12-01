@@ -70,7 +70,7 @@ describe('contributionWindowEnd', () => {
 describe('getRecentActivity', () => {
   it('counts public contributions through GraphQL when authenticated', async () => {
     const client = fakeClient({ [GRAPHQL]: contributionsBody() });
-    expect(await getRecentActivity(client, 'octocat', NOW, true)).toEqual({
+    expect(await getRecentActivity(client, 'octocat', NOW, true, 30)).toEqual({
       recentActivity: {
         since: '2026-11-01',
         source: 'contributions',
@@ -94,6 +94,12 @@ describe('getRecentActivity', () => {
     ]);
   });
 
+  it('starts the window the given number of days ago', async () => {
+    const client = fakeClient({ [GRAPHQL]: contributionsBody() });
+    const result = await getRecentActivity(client, 'octocat', NOW, true, 7);
+    expect(result.recentActivity?.since).toBe('2026-11-24');
+  });
+
   it('sends the same GraphQL body for runs within one hour', async () => {
     const first = fakeClient({ [GRAPHQL]: contributionsBody() });
     const second = fakeClient({ [GRAPHQL]: contributionsBody() });
@@ -102,12 +108,14 @@ describe('getRecentActivity', () => {
       'octocat',
       new Date('2026-12-01T12:05:00.123Z'),
       true,
+      30,
     );
     await getRecentActivity(
       second,
       'octocat',
       new Date('2026-12-01T12:55:59.999Z'),
       true,
+      30,
     );
     expect(first.postBodies).toEqual(second.postBodies);
   });
@@ -116,7 +124,7 @@ describe('getRecentActivity', () => {
     const client = fakeClient({
       [GRAPHQL]: { errors: [{ message: 'Something went wrong' }] },
     });
-    expect(await getRecentActivity(client, 'octocat', NOW, true)).toEqual({
+    expect(await getRecentActivity(client, 'octocat', NOW, true, 30)).toEqual({
       recentActivity: null,
       recentActivityError: 'GitHub GraphQL API error: Something went wrong',
     });
@@ -129,7 +137,7 @@ describe('getRecentActivity', () => {
       [COMMITS]: { total_count: 50 },
       [REVIEWS]: { total_count: 7 },
     });
-    expect(await getRecentActivity(client, 'octocat', NOW, false)).toEqual({
+    expect(await getRecentActivity(client, 'octocat', NOW, false, 30)).toEqual({
       recentActivity: {
         since: '2026-11-01',
         source: 'search',
@@ -149,14 +157,14 @@ describe('getRecentActivity', () => {
       [ISSUES]: { total_count: 1 },
       [COMMITS]: new RateLimitError(null),
     });
-    const result = await getRecentActivity(client, 'octocat', NOW, false);
+    const result = await getRecentActivity(client, 'octocat', NOW, false, 30);
     expect(result.recentActivity).toBeNull();
     expect(result.recentActivityError).toContain('GITHUB_TOKEN');
   });
 
   it('does not suggest a token when authenticated', async () => {
     const client = fakeClient({ [GRAPHQL]: new RateLimitError(null) });
-    const result = await getRecentActivity(client, 'octocat', NOW, true);
+    const result = await getRecentActivity(client, 'octocat', NOW, true, 30);
     expect(result.recentActivity).toBeNull();
     expect(result.recentActivityError).not.toContain('GITHUB_TOKEN');
   });

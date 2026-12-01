@@ -9,7 +9,16 @@ export interface CliOptions {
   json: boolean;
   color: boolean;
   cache: boolean;
+  days: number;
 }
+
+/**
+ * Upper bound of `--days`. GraphQL `contributionsCollection` rejects windows
+ * longer than a year, and the window runs from midnight `days` ago to the
+ * current hour, so 365 days could overshoot it by up to a day.
+ */
+export const MAX_DAYS = 364;
+export const DEFAULT_DAYS = 30;
 
 const LOGIN_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9_-]{0,38})$/;
 
@@ -38,6 +47,19 @@ function parseLogin(argument: string): string {
   return login;
 }
 
+function parseDays(value: string | undefined): number {
+  if (value === undefined) {
+    return DEFAULT_DAYS;
+  }
+  const days = Number(value);
+  if (!/^\d+$/.test(value) || days < 1 || days > MAX_DAYS) {
+    throw new UsageError(
+      `Invalid --days: ${value} (expected a whole number from 1 to ${MAX_DAYS})`,
+    );
+  }
+  return days;
+}
+
 export function parseCliArgs(argv: string[]): CliOptions {
   let parsed;
   try {
@@ -48,6 +70,7 @@ export function parseCliArgs(argv: string[]): CliOptions {
         json: { type: 'boolean', default: false },
         'no-color': { type: 'boolean', default: false },
         'no-cache': { type: 'boolean', default: false },
+        days: { type: 'string' },
       },
     });
   } catch (error) {
@@ -64,5 +87,6 @@ export function parseCliArgs(argv: string[]): CliOptions {
     json: parsed.values.json === true,
     color: parsed.values['no-color'] !== true,
     cache: parsed.values['no-cache'] !== true,
+    days: parseDays(parsed.values.days),
   };
 }

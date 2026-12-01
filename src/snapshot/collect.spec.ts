@@ -45,6 +45,7 @@ describe('collectSnapshot', () => {
     const snapshot = await collectSnapshot(client, 'octocat', {
       now,
       authenticated: false,
+      days: 30,
     });
     expect(snapshot.profile.login).toBe('octocat');
     expect(snapshot.accountAge).toMatch(/\d/);
@@ -68,7 +69,7 @@ describe('collectSnapshot', () => {
       }),
     });
     await expect(
-      collectSnapshot(client, 'github', { now, authenticated: true }),
+      collectSnapshot(client, 'github', { now, authenticated: true, days: 30 }),
     ).rejects.toBeInstanceOf(NotAUserError);
     expect(client.calls).toHaveLength(1);
   });

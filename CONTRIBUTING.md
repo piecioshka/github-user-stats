@@ -50,7 +50,7 @@ Domain terms are defined in `GLOSSARY.md`.
 
 ## How Recent Activity is counted
 
-All counts cover the last 30 days and public repositories only. The JSON output names the method in `recentActivity.source`.
+All counts cover public repositories only, over the last 30 days or the window set with `--days` (at most 364: GraphQL rejects windows longer than a year, and the window runs from midnight to the current hour). The JSON output names the method in `recentActivity.source`.
 
 ### With a token: `contributions`
 

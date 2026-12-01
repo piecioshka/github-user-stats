@@ -32,7 +32,19 @@ describe('parseCliArgs', () => {
       json: true,
       color: false,
       cache: false,
+      days: 30,
     });
+  });
+
+  it('reads --days', () => {
+    expect(parseCliArgs(['octocat', '--days', '7']).days).toBe(7);
+    expect(parseCliArgs(['octocat', '--days=364']).days).toBe(364);
+  });
+
+  it.each(['0', '365', '-3', '1.5', '7d', ''])('rejects --days %s', (value) => {
+    expect(() => parseCliArgs(['octocat', `--days=${value}`])).toThrow(
+      UsageError,
+    );
   });
 
   it('turns unknown flags into usage errors', () => {

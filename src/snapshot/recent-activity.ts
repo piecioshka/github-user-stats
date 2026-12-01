@@ -3,8 +3,6 @@ import { searchCount } from '../api/github.js';
 import type { HttpClient } from '../api/http.js';
 import { describeFailure } from '../errors.js';
 
-export const RECENT_ACTIVITY_DAYS = 30;
-
 const MS_PER_DAY = 86_400_000;
 const MS_PER_HOUR = 3_600_000;
 
@@ -85,8 +83,9 @@ export async function getRecentActivity(
   login: string,
   now: Date,
   authenticated: boolean,
+  days: number,
 ): Promise<RecentActivityResult> {
-  const since = new Date(now.getTime() - RECENT_ACTIVITY_DAYS * MS_PER_DAY)
+  const since = new Date(now.getTime() - days * MS_PER_DAY)
     .toISOString()
     .slice(0, 10);
   try {
